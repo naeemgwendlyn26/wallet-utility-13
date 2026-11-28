@@ -1,27 +1,29 @@
+import time
+import functools
 import logging
-from typing import Optional, Dict, Any
+from typing import Callable, Any
 
-def format_address(address: str) -> str:
-    """Truncates long crypto addresses for UI display."""
-    if len(address) <= 12:
-        return address
-    return f"{address[:6]}...{address[-4:]}"
+logger = logging.getLogger(__name__)
 
-def validate_transaction_amount(amount: float) -> bool:
-    """Ensures transaction amounts are non-negative."""
-    return amount >= 0
+def retry_network_call(max_retries: int = 3, delay: float = 1.0):
+    """Decorator to retry network-dependent functions on failure."""
+    def decorator(func: Callable):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            last_exception = None
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except (ConnectionError, TimeoutError, Exception) as e:
+                    last_exception = e
+                    logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying in {delay}s...")
+                    time.sleep(delay)
+            
+            logger.error(f"Function {func.__name__} failed after {max_retries} attempts.")
+            raise last_exception
+        return wrapper
+    return decorator
 
-def get_logger(name: str) -> logging.Logger:
-    """Standardized logger configuration for wallet modules."""
-    logger = logging.getLogger(name)
-    if not logger.handlers:
-        handler = logging.StreamHandler()
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-    return logger
-
-def sanitize_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Removes null values from transaction dictionaries."""
-    return {k: v for k, v in payload.items() if v is not None}
+def format_crypto_address(address: str) -> str:
+    """Utility to sanitize and format wallet addresses."""
+    return address.strip().lower()
