@@ -1,32 +1,25 @@
 import re
+from typing import Optional
 
-# regex patterns for crypto validation
-ADDRESS_PATTERN = re.compile(r'^(0x)?[0-9a-fA-F]{40}$')
-PRIVATE_KEY_PATTERN = re.compile(r'^[0-9a-fA-F]{64}$')
+def validate_ethereum_address(address: str) -> bool:
+    """Validate standard Ethereum hex address format."""
+    pattern = r'^0x[a-fA-F0-9]{40}$'
+    return bool(re.match(pattern, address))
 
-def validate_wallet_address(address: str) -> bool:
-    """verify ethereum-style address format"""
-    return bool(ADDRESS_PATTERN.match(address))
-
-def validate_private_key(key: str) -> bool:
-    """verify 32-byte hex key format"""
-    return bool(PRIVATE_KEY_PATTERN.match(key))
-
-def validate_transaction_amount(amount: str) -> bool:
-    """check if string is a positive float"""
+def validate_amount(amount: str) -> bool:
+    """Ensure amount is a valid decimal string for crypto transfers."""
     try:
         value = float(amount)
         return value > 0
     except (ValueError, TypeError):
         return False
 
-def validate_input(data: dict) -> bool:
-    """perform multi-field validation for payload"""
-    address = data.get('address', '')
-    amount = data.get('amount', '0')
+def sanitize_input(value: Optional[str]) -> str:
+    """Strip whitespace and normalize string input."""
+    if not value:
+        return ""
+    return str(value).strip()
 
-    if not validate_wallet_address(address):
-        return False
-    if not validate_transaction_amount(amount):
-        return False
-    return True
+def is_supported_network(network: str, supported: list[str]) -> bool:
+    """Verify if network exists in project constants."""
+    return network in supported
