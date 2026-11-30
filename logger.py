@@ -1,39 +1,33 @@
 import logging
-import functools
-import time
-from typing import Callable, Any
+from logging.handlers import RotatingFileHandler
+import os
 
-# Configure structured logging for high-frequency crypto wallet operations
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-)
-logger = logging.getLogger("wallet-utility-13")
+def setup_logger(name: str, log_file: str = 'wallet.log') -> logging.Logger:
+    """Initializes a rotating file logger for wallet operations."""
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
 
-# Cache dictionary for performance optimization of redundant calculations
-_execution_cache = {}
+    # Prevent duplicate handlers if function is called multiple times
+    if not logger.handlers:
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
 
-def memoize_performance(func: Callable) -> Callable:
-    """Decorator to cache function results and reduce overhead in core logic."""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs) -> Any:
-        key = (func.__name__, args, frozenset(kwargs.items()))
-        if key in _execution_cache:
-            return _execution_cache[key]
-        
-        result = func(*args, **kwargs)
-        _execution_cache[key] = result
-        return result
-    return wrapper
+        # Rotate files at 5MB, keep 3 backups
+        handler = RotatingFileHandler(
+            log_file, 
+            maxBytes=5 * 1024 * 1024, 
+            backupCount=3
+        )
+        handler.setFormatter(formatter)
+        logger.addHandler(handler)
 
-def log_execution_time(func: Callable) -> Callable:
-    """Decorator for monitoring throughput of critical wallet operations."""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs) -> Any:
-        start_time = time.perf_counter()
-        result = func(*args, **kwargs)
-        duration = time.perf_counter() - start_time
-        if duration > 0.1:
-            logger.warning(f"High latency detected in {func.__name__}: {duration:.4f}s")
-        return result
-    return wrapper
+        # Also output to console for development visibility
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
+
+    return logger
+
+# Global logger instance for the wallet-utility-13 application
+wallet_logger = setup_logger('wallet-utility-13')
