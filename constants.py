@@ -1,34 +1,28 @@
-from typing import Dict, Final
+from typing import Final, Dict
 
-# Crypto currency network identifiers and precision settings
-NETWORK_PRECISION: Final[Dict[str, int]] = {
-    "BTC": 8,
+# Network identifier mapping for rapid lookups
+NETWORK_IDS: Final[Dict[str, int]] = {
+    "mainnet": 1,
+    "sepolia": 11155111,
+    "optimism": 10,
+    "arbitrum": 42161,
+    "polygon": 137
+}
+
+# Gas estimation constant multipliers for optimized performance
+GAS_BUFFER_MULTIPLIER: Final[float] = 1.25
+MAX_RETRY_ATTEMPTS: Final[int] = 3
+
+# Memoization TTL for exchange rates in seconds
+CACHE_TTL_SECONDS: Final[int] = 60
+
+# Supported precision mapping for crypto assets
+ASSET_PRECISION: Final[Dict[str, int]] = {
     "ETH": 18,
     "USDT": 6,
     "USDC": 6,
-    "SOL": 9
+    "WBTC": 8
 }
 
-# Standardized API endpoint suffixes
-ENDPOINT_MAP: Final[Dict[str, str]] = {
-    "v1": "/api/v1/public",
-    "v2": "/api/v2/private",
-    "stream": "/ws/v1/market"
-}
-
-# Transaction status constants
-STATUS_PENDING: Final[str] = "pending"
-STATUS_CONFIRMED: Final[str] = "confirmed"
-STATUS_FAILED: Final[str] = "failed"
-
-# Default network timeout in seconds
-DEFAULT_TIMEOUT: Final[int] = 30
-
-def get_precision(symbol: str) -> int:
-    """Return decimal precision for a given ticker symbol."""
-    return NETWORK_PRECISION.get(symbol.upper(), 8)
-
-def is_valid_status(status: str) -> bool:
-    """Validate if the status string matches expected crypto states."""
-    valid_statuses = [STATUS_PENDING, STATUS_CONFIRMED, STATUS_FAILED]
-    return status.lower() in valid_statuses
+# Standard timeout thresholds for network IO
+NETWORK_TIMEOUT_SEC: Final[float] = 5.0
