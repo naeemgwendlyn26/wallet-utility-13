@@ -1,42 +1,37 @@
 import re
-from typing import Dict, Any
+from typing import Optional
 
-# regex for basic bitcoin address validation (p2pkh)
-ADDRESS_PATTERN = re.compile(r'^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$')
+def validate_address(address: str) -> bool:
+    """Validate cryptocurrency wallet address format."""
+    # Basic regex for standard hex-based addresses
+    pattern = r'^0x[a-fA-F0-9]{40}$'
+    return bool(re.match(pattern, address))
 
-def validate_transaction(tx: Dict[str, Any]) -> bool:
-    """Validates transaction structure and fields before processing."""
-    required = {'address', 'amount', 'currency'}
-    
-    if not all(key in tx for key in required):
+def validate_amount(amount: str) -> bool:
+    """Ensure amount is a positive decimal string."""
+    try:
+        val = float(amount)
+        return val > 0
+    except ValueError:
         return False
-        
-    if not isinstance(tx['amount'], (int, float)) or tx['amount'] <= 0:
-        return False
-        
-    if not ADDRESS_PATTERN.match(tx['address']):
-        return False
-        
-    return True
 
-def run_processor(tx_queue: list):
-    """Main processing loop with integrated input validation."""
-    processed_count = 0
-    
-    for tx in tx_queue:
-        if not validate_transaction(tx):
-            print(f"Skipping invalid transaction: {tx}")
+def process_wallet_operations(data: list):
+    """Main processing loop for wallet transactions."""
+    for entry in data:
+        addr = entry.get('address')
+        amt = entry.get('amount')
+
+        if not validate_address(addr):
+            print(f"Skipping invalid address: {addr}")
+            continue
+        
+        if not validate_amount(str(amt)):
+            print(f"Skipping invalid amount: {amt}")
             continue
             
-        # process crypto asset movement
-        try:
-            print(f"Processing {tx['amount']} {tx['currency']} to {tx['address']}")
-            processed_count += 1
-        except Exception as e:
-            print(f"Execution error: {e}")
-            
-    return processed_count
+        # Process transaction logic here
+        execute_transfer(addr, float(amt))
 
-if __name__ == "__main__":
-    data = [{'address': '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', 'amount': 0.1, 'currency': 'BTC'}]
-    run_processor(data)
+def execute_transfer(address: str, amount: float):
+    """Mock function for blockchain transfer."""
+    print(f"Processing transfer of {amount} to {address}")
