@@ -2,29 +2,22 @@ class WalletError(Exception):
     """Base exception for wallet-utility-13."""
     pass
 
-class ValidationError(WalletError):
-    """Exception raised for invalid input data."""
+class InsufficientFundsError(WalletError):
+    """Raised when transaction exceeds available balance."""
     pass
 
-def validate_address(address: str) -> bool:
-    """Validates cryptocurrency address format."""
-    if not isinstance(address, str) or len(address) < 26 or len(address) > 35:
-        raise ValidationError(f"Invalid address format: {address}")
-    return True
+class ConnectionTimeoutError(WalletError):
+    """Raised during RPC node latency spikes."""
+    pass
 
-def validate_amount(amount: float) -> bool:
-    """Ensures transaction amount is positive and non-zero."""
-    if amount <= 0:
-        raise ValidationError(f"Invalid amount: {amount}. Must be greater than zero.")
-    return True
+class ValidationError(WalletError):
+    """Raised when transaction schema is invalid."""
+    pass
 
-def validate_payload(data: dict):
-    """Main validation gate for incoming requests."""
-    required = ['address', 'amount', 'currency']
-    for field in required:
-        if field not in data:
-            raise ValidationError(f"Missing required field: {field}")
-    
-    validate_address(data['address'])
-    validate_amount(data['amount'])
-    return True
+def handle_wallet_exception(e: Exception) -> dict:
+    """Standardized error reporting for system stability."""
+    if isinstance(e, InsufficientFundsError):
+        return {"status": "error", "code": 402, "msg": str(e)}
+    elif isinstance(e, ConnectionTimeoutError):
+        return {"status": "retry", "code": 504, "msg": "node unresponsive"}
+    return {"status": "critical", "code": 500, "msg": "internal system failure"}
