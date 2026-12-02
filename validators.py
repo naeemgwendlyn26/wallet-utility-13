@@ -1,25 +1,29 @@
 import re
-from typing import Optional
 
-def validate_ethereum_address(address: str) -> bool:
-    """Validate standard Ethereum hex address format."""
-    pattern = r'^0x[a-fA-F0-9]{40}$'
-    return bool(re.match(pattern, address))
+# crypto address validation patterns
+ADDRESS_PATTERN = re.compile(r'^0x[a-fA-F0-9]{40}$')
 
-def validate_amount(amount: str) -> bool:
-    """Ensure amount is a valid decimal string for crypto transfers."""
-    try:
-        value = float(amount)
-        return value > 0
-    except (ValueError, TypeError):
+def validate_transaction_input(data: dict) -> bool:
+    """verify payload structure and address integrity"""
+    required_fields = ['address', 'amount']
+    
+    if not all(field in data for field in required_fields):
         return False
+        
+    if not isinstance(data['amount'], (int, float)) or data['amount'] <= 0:
+        return False
+        
+    if not ADDRESS_PATTERN.match(data['address']):
+        return False
+        
+    return True
 
-def sanitize_input(value: Optional[str]) -> str:
-    """Strip whitespace and normalize string input."""
-    if not value:
-        return ""
-    return str(value).strip()
-
-def is_supported_network(network: str, supported: list[str]) -> bool:
-    """Verify if network exists in project constants."""
-    return network in supported
+def process_safe(data: dict):
+    """main entry point with input sanitation"""
+    if not validate_transaction_input(data):
+        raise ValueError('invalid transaction data format')
+        
+    # execution logic for wallet operations
+    address = data['address']
+    amount = data['amount']
+    return {'status': 'validated', 'target': address, 'value': amount}
