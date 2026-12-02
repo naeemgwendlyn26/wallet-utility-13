@@ -1,29 +1,25 @@
-import time
-import functools
-import logging
-from typing import Callable, Any
+import hashlib
+from decimal import Decimal, ROUND_HALF_UP
 
-logger = logging.getLogger(__name__)
+def format_crypto_amount(amount: str, decimals: int = 8) -> str:
+    """Formats crypto amounts to specified precision."""
+    return str(Decimal(amount).quantize(Decimal(f'1.{"0" * decimals}'), rounding=ROUND_HALF_UP))
 
-def retry_network_call(max_retries: int = 3, delay: float = 1.0):
-    """Decorator to retry network-dependent functions on failure."""
-    def decorator(func: Callable):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs) -> Any:
-            last_exception = None
-            for attempt in range(max_retries):
-                try:
-                    return func(*args, **kwargs)
-                except (ConnectionError, TimeoutError, Exception) as e:
-                    last_exception = e
-                    logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying in {delay}s...")
-                    time.sleep(delay)
-            
-            logger.error(f"Function {func.__name__} failed after {max_retries} attempts.")
-            raise last_exception
-        return wrapper
-    return decorator
+def generate_address_checksum(address: str) -> str:
+    """Creates basic checksum for address integrity verification."""
+    hashed = hashlib.sha256(address.lower().encode()).hexdigest()
+    return hashed[:8]
 
-def format_crypto_address(address: str) -> str:
-    """Utility to sanitize and format wallet addresses."""
-    return address.strip().lower()
+def is_valid_transaction_hash(tx_hash: str) -> bool:
+    """Checks hexadecimal format and length for transaction identifiers."""
+    return len(tx_hash) == 64 and all(c in '0123456789abcdefABCDEF' for c in tx_hash)
+
+def convert_to_satoshi(amount: float) -> int:
+    """Converts float decimal amount to integer satoshi units."""
+    return int(Decimal(str(amount)) * Decimal('100000000'))
+
+def mask_address(address: str, visible: int = 6) -> str:
+    """Masks middle section of wallet address for logging."""
+    if len(address) <= visible * 2:
+        return address
+    return f"{address[:visible]}...{address[-visible:]}"
