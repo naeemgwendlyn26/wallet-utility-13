@@ -1,37 +1,33 @@
-import re
-from typing import Optional
+import logging
+from typing import Dict, Any
+from core import WalletClient
 
-def validate_address(address: str) -> bool:
-    """Validate cryptocurrency wallet address format."""
-    # Basic regex for standard hex-based addresses
-    pattern = r'^0x[a-fA-F0-9]{40}$'
-    return bool(re.match(pattern, address))
+logger = logging.getLogger(__name__)
 
-def validate_amount(amount: str) -> bool:
-    """Ensure amount is a positive decimal string."""
-    try:
-        val = float(amount)
-        return val > 0
-    except ValueError:
-        return False
+class WalletHandler:
+    """Handles incoming wallet operation requests."""
 
-def process_wallet_operations(data: list):
-    """Main processing loop for wallet transactions."""
-    for entry in data:
-        addr = entry.get('address')
-        amt = entry.get('amount')
+    def __init__(self, client: WalletClient):
+        self.client = client
 
-        if not validate_address(addr):
-            print(f"Skipping invalid address: {addr}")
-            continue
-        
-        if not validate_amount(str(amt)):
-            print(f"Skipping invalid amount: {amt}")
-            continue
+    def process_request(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Executes core wallet operations based on input data."""
+        action = data.get("action")
+        address = data.get("address")
+
+        if not address:
+            return {"status": "error", "message": "missing address"}
+
+        try:
+            if action == "balance":
+                result = self.client.get_balance(address)
+            elif action == "validate":
+                result = {"valid": self.client.validate_address(address)}
+            else:
+                return {"status": "error", "message": "invalid action"}
             
-        # Process transaction logic here
-        execute_transfer(addr, float(amt))
-
-def execute_transfer(address: str, amount: float):
-    """Mock function for blockchain transfer."""
-    print(f"Processing transfer of {amount} to {address}")
+            return {"status": "success", "data": result}
+        
+        except Exception as e:
+            logger.error(f"request failed for {address}: {e}")
+            return {"status": "error", "message": "internal processing fault"}
