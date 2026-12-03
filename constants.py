@@ -1,28 +1,34 @@
 from typing import Final, Dict
 
-# Network identifier mapping for rapid lookups
-NETWORK_IDS: Final[Dict[str, int]] = {
-    "mainnet": 1,
-    "sepolia": 11155111,
-    "optimism": 10,
-    "arbitrum": 42161,
-    "polygon": 137
+# Network configuration constants
+MAINNET_ID: Final[int] = 1
+TESTNET_ID: Final[int] = 5
+
+# Supported cryptocurrency ticker symbols
+SUPPORTED_CURRENCIES: Final[list[str]] = ['BTC', 'ETH', 'SOL', 'USDT']
+
+# Default connection timeouts in seconds
+DEFAULT_TIMEOUT: Final[float] = 30.0
+MAX_RETRIES: Final[int] = 3
+
+# API endpoints for node communication
+RPC_ENDPOINTS: Final[Dict[str, str]] = {
+    'mainnet': 'https://mainnet.infura.io/v3/',
+    'testnet': 'https://sepolia.infura.io/v3/'
 }
 
-# Gas estimation constant multipliers for optimized performance
-GAS_BUFFER_MULTIPLIER: Final[float] = 1.25
-MAX_RETRY_ATTEMPTS: Final[int] = 3
+def get_network_name(network_id: int) -> str:
+    """
+    Return string representation of the network ID.
 
-# Memoization TTL for exchange rates in seconds
-CACHE_TTL_SECONDS: Final[int] = 60
+    Args:
+        network_id: The integer identifier for the blockchain network.
 
-# Supported precision mapping for crypto assets
-ASSET_PRECISION: Final[Dict[str, int]] = {
-    "ETH": 18,
-    "USDT": 6,
-    "USDC": 6,
-    "WBTC": 8
-}
-
-# Standard timeout thresholds for network IO
-NETWORK_TIMEOUT_SEC: Final[float] = 5.0
+    Returns:
+        The name of the network as a string.
+    """
+    mapping: Dict[int, str] = {
+        MAINNET_ID: 'mainnet',
+        TESTNET_ID: 'testnet'
+    }
+    return mapping.get(network_id, 'unknown')
