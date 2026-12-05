@@ -1,23 +1,36 @@
-class WalletError(Exception):
-    """Base exception for wallet-utility-13."""
+import time
+import functools
+import logging
+from typing import Callable, Any, Type
+
+logger = logging.getLogger(__name__)
+
+class NetworkError(Exception):
+    """Base exception for wallet network failures."""
     pass
 
-class InsufficientFundsError(WalletError):
-    """Raised when transaction exceeds available balance."""
-    pass
-
-class ConnectionTimeoutError(WalletError):
-    """Raised during RPC node latency spikes."""
-    pass
-
-class ValidationError(WalletError):
-    """Raised when transaction schema is invalid."""
-    pass
-
-def handle_wallet_exception(e: Exception) -> dict:
-    """Standardized error reporting for system stability."""
-    if isinstance(e, InsufficientFundsError):
-        return {"status": "error", "code": 402, "msg": str(e)}
-    elif isinstance(e, ConnectionTimeoutError):
-        return {"status": "retry", "code": 504, "msg": "node unresponsive"}
-    return {"status": "critical", "code": 500, "msg": "internal system failure"}
+def retry_network_op(exceptions: tuple[Type[Exception], ...], retries: int = 3, delay: float = 1.0):
+    """
+    Decorator for retrying unstable network operations.
+    
+    Args:
+        exceptions: Tuple of exceptions to catch.
+        retries: Number of attempts before giving up.
+        delay: Seconds to wait between attempts.
+    """
+    def decorator(func: Callable):
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            last_ex = None
+            for attempt in range(retries):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_ex = e
+                    logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying...")
+                    if attempt < retries - 1:
+                        time.sleep(delay * (2 ** attempt))
+            logger.error(f"Max retries reached. Final error: {last_ex}")
+            raise last_ex
+        return wrapper
+    return decorator
