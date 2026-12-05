@@ -1,37 +1,33 @@
-import functools
-from typing import Callable, Any, Dict
+import hashlib
+import os
+from typing import Optional
 
-# Cache for compute-intensive cryptographic address derivations
-_ADDRESS_CACHE: Dict[str, str] = {}
+def generate_checksum(data: bytes) -> str:
+    """Generates SHA-256 hash for integrity checks."""
+    return hashlib.sha256(data).hexdigest()
 
-def memoize_address_derivation(func: Callable) -> Callable:
-    """
-    Decorator to cache wallet address derivation results.
-    Prevents redundant expensive hashing operations.
-    """
-    @functools.wraps(func)
-    def wrapper(pubkey: str, *args: Any, **kwargs: Any) -> str:
-        if pubkey not in _ADDRESS_CACHE:
-            _ADDRESS_CACHE[pubkey] = func(pubkey, *args, **kwargs)
-        return _ADDRESS_CACHE[pubkey]
-    return wrapper
+def secure_random_hex(length: int = 32) -> str:
+    """Creates cryptographically secure random strings."""
+    return os.urandom(length).hex()
 
-@memoize_address_derivation
-def derive_wallet_address(pubkey: str) -> str:
-    """
-    Simulates a CPU-heavy cryptographic hashing operation.
-    """
-    # Simulated complex derivation logic
-    import hashlib
-    return hashlib.sha256(pubkey.encode()).hexdigest()
+def format_wei_to_eth(wei: int) -> float:
+    """Converts raw wei units to readable ether format."""
+    return wei / 10**18
 
-def clear_cache() -> None:
-    """
-    Clears memory cache to prevent stale data bloat.
-    """
-    _ADDRESS_CACHE.clear()
+def validate_address_format(address: str) -> bool:
+    """Checks basic EVM address length and prefix."""
+    if not address.startswith('0x'):
+        return False
+    return len(address) == 42
 
-if __name__ == "__main__":
-    # Example usage for wallet-utility-13
-    addr = derive_wallet_address("pubkey_example_0x123")
-    print(f"Generated: {addr}")
+def mask_address(address: str, visible_chars: int = 6) -> str:
+    """Masks sensitive address string for logs."""
+    if len(address) <= visible_chars:
+        return address
+    return f"{address[:visible_chars]}...{address[-4:]}"
+
+def sanitize_input(user_input: Optional[str]) -> str:
+    """Cleans raw input strings for processing."""
+    if not user_input:
+        return ""
+    return user_input.strip().lower()
